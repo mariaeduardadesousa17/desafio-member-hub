@@ -1,5 +1,6 @@
-// eventDate é um dia do calendário (sem hora), gravado como meia-noite UTC.
-// Formatar em UTC evita que fusos atrás de UTC (ex.: Brasil) mostrem o dia anterior.
+// A API manda eventDate como dia do calendário ("2026-12-05"). O JavaScript lê
+// uma data sem hora como meia-noite UTC, então formatamos em UTC; no fuso do
+// navegador, o Brasil (UTC-3) veria o dia anterior.
 export function formatEventDate(date: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     weekday: "short",

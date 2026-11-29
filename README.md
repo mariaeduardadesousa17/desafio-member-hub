@@ -169,14 +169,23 @@ explica bem o que fez. Fazer menos e bem feito vale mais do que fazer muito.
   (UTC-3), meia-noite UTC do dia 5 é 21h do dia 4, ou seja, sexta, 4 de
   dezembro. O horário aparecia certo porque `startTime` é um texto separado
   ("19:00") e não passa por conversão de fuso.
-- **Correção:** em `apps/web/src/lib/format.ts`, passei `timeZone: "UTC"` para o
-  `Intl.DateTimeFormat`. A data é gravada em UTC, então precisa ser lida em UTC.
-  Assim o dia mostrado é o mesmo para qualquer pessoa, em qualquer fuso. Não
-  mexi na API: o formato que ela devolve é válido, o erro estava na leitura.
+- **Correção:** a raiz é tratar um dia do calendário como se fosse um instante.
+  Corrigi nas duas pontas:
+  - **API:** o `EventPresenter` passou a devolver `eventDate` como data pura,
+    `"2026-12-05"`, sem hora nem fuso. Assim a API diz exatamente o que o campo
+    é, e nenhum cliente (site, app de celular) é induzido a converter para o fuso
+    local. O app de celular precisa ler esse formato novo, que é o padrão
+    ISO 8601 de data.
+  - **Front:** em `apps/web/src/lib/format.ts`, passei `timeZone: "UTC"` para o
+    `Intl.DateTimeFormat`. Isso continua necessário mesmo com a data pura, porque
+    o JavaScript lê `new Date("2026-12-05")` como meia-noite UTC (é da
+    especificação da linguagem). Sem formatar em UTC, o Brasil veria sexta, 4.
 - **Como verifiquei:** reproduzi com Node formatando a mesma data em vários
   fusos (São Paulo e Manaus mostravam sexta, 4; Tóquio e UTC mostravam sábado, 5).
-  Depois rodei a `formatEventDate` corrigida nesta máquina (fuso de São Paulo),
-  que passou a mostrar "sáb., 05 de dezembro".
+  Escrevi um teste para o `EventPresenter`, que falhou antes da mudança
+  (`2026-12-05T00:00:00.000Z`) e passa depois (`2026-12-05`). Confirmei na API
+  rodando que `GET /events/imersao-de-vendas` devolve `"eventDate":"2026-12-05"`
+  e que a `formatEventDate` mostra "sáb., 05 de dezembro" no fuso de São Paulo.
 
 ### Filtro por cidade
 
@@ -223,10 +232,6 @@ explica bem o que fez. Fazer menos e bem feito vale mais do que fazer muito.
   as duas podem contar 49 antes de qualquer uma salvar. Com um banco real
   (Prisma + PostgreSQL), eu resolveria isso numa transação com lock da linha do
   evento, ou com um contador de vagas atualizado de forma atômica.
-- **Datas sem hora:** a correção do Bug 2 está no front. O ideal seria a API
-  tratar `eventDate` como data pura (`"2026-12-05"`), o que tiraria a ambiguidade
-  de fuso para qualquer cliente. Mas isso muda o contrato, então precisaria
-  combinar com quem mantém o app.
 - **Testes no front:** o projeto web não tem testes configurados. Eu adicionaria
   testes para `formatEventDate` (rodando com fuso UTC-3) e para o seletor de cidade.
 - **Debounce na busca:** hoje cada tecla na busca dispara uma requisição.
