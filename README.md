@@ -1,0 +1,168 @@
+# Desafio de Estágio — Member Hub
+
+Bem-vindo! Este repositório é uma versão pequena do **Member Hub**, a plataforma
+interna da Enjoy para a comunidade de membros. Aqui ficou só a parte de
+**eventos**: listar, ver o detalhe e reservar vaga.
+
+O código segue o mesmo padrão de arquitetura do sistema real. O seu trabalho é
+o que um dev faz no dia a dia: entender código que já existe, corrigir bugs
+reportados por usuários e entregar uma funcionalidade pequena.
+
+**Prazo:** 2 dias corridos a partir do recebimento.
+
+---
+
+## Como rodar
+
+Requisitos: **Node 22+** e **pnpm 10+** (`npm i -g pnpm`).
+
+```bash
+pnpm run install:all   # instala API e front
+
+pnpm run dev:api       # API em http://localhost:3340
+pnpm run dev:web       # front em http://localhost:3000 (em outro terminal)
+
+pnpm run test:api      # testes da API
+```
+
+Não há banco de dados: os eventos e reservas ficam em memória e são carregados
+de `apps/api/src/infra/database/in-memory/seed.ts`. Reiniciar a API volta tudo
+para o estado inicial.
+
+Endpoints da API:
+
+| Método | Rota | O que faz |
+| --- | --- | --- |
+| GET | `/events?search=` | Lista eventos, com busca opcional pelo nome |
+| GET | `/events/:id` | Detalhe de um evento |
+| POST | `/events/:id/reservations` | Reserva uma vaga (`{ memberName, memberEmail }`) |
+
+Toda resposta usa o envelope `{ success, data, error }`.
+
+---
+
+## Arquitetura
+
+### API (`apps/api`) — NestJS, Clean Architecture
+
+```
+src/
+├── core/                         # Either, Entity, UniqueEntityID, UseCaseError
+├── domain/
+│   ├── enterprise/entities/      # Entidades de domínio (Event, Reservation)
+│   └── application/
+│       ├── repositories/         # Interfaces (classes abstratas) dos repositórios
+│       └── use-cases/            # Regras de negócio + testes em __tests__/
+└── infra/
+    ├── database/                 # Implementação dos repositórios (aqui: em memória)
+    ├── filters/                  # Tratamento global de erros
+    └── http/
+        ├── controllers/          # Rotas, validação com Zod
+        ├── presenters/           # Formato da resposta (toHTTP)
+        └── pipes/                # ZodValidationPipe
+```
+
+Fluxo de uma requisição:
+
+```
+Request → Controller (valida com Zod) → UseCase (retorna Either) → Repository → Presenter → Response
+```
+
+Convenções:
+
+- Casos de uso **não lançam exceção**: retornam `left(new UseCaseError(...))` no
+  erro e `right({ ... })` no sucesso. O controller converte o `left` em resposta HTTP.
+- Validação de entrada fica no **controller** (Zod), nunca na entidade.
+- Arquivos em kebab-case, classes em PascalCase. Na API, sem ponto e vírgula.
+
+### Front (`apps/web`) — Next.js (App Router), React, Tailwind
+
+```
+src/
+├── app/                  # Rotas (/eventos e /eventos/[id])
+├── features/events/      # Tudo da funcionalidade de eventos
+│   ├── components/
+│   ├── hooks/            # Estado e chamadas (useEvents, useEvent...)
+│   ├── services/         # Funções que chamam a API
+│   └── types/
+├── services/             # api-client.ts e endpoints.ts
+└── lib/                  # Utilitários e formatação
+```
+
+---
+
+## Suas tarefas
+
+### 1. Bug: evento com mais reservas do que vagas
+
+> "A **Imersão de Vendas** tem 50 vagas e terminou com **51 reservas**. A
+> reserva a mais veio do aplicativo de celular, que chama a API diretamente."
+> — equipe de eventos
+
+Você pode reproduzir pelo site ou chamando a API (curl, Insomnia, Postman…).
+
+### 2. Bug: data errada na tela
+
+> "A **Imersão de Vendas** é no **sábado, 5 de dezembro**, mas no app aparece
+> **sexta, 4 de dezembro**. O horário, 19:00, está certo."
+> — membro da comunidade
+
+### 3. Funcionalidade: filtrar eventos por cidade
+
+A Enjoy agora tem eventos em várias cidades, e os membros querem ver só os da
+sua.
+
+- Na lista de eventos, um seletor de cidade com a opção **"Todas as cidades"** e
+  as cidades que têm eventos.
+- O filtro de cidade funciona **junto** com a busca por nome.
+- O filtro é feito **pela API** (parâmetro na listagem), não só no front.
+- Quando não houver evento para o filtro escolhido, a tela mostra uma mensagem clara.
+- Siga o padrão do projeto, nas duas pontas.
+
+**Diferenciais (opcionais):** o filtro escolhido fica guardado na URL (recarregar
+a página mantém a cidade); testes novos cobrindo o que você mudou.
+
+---
+
+## Entrega
+
+1. Crie um repositório seu a partir deste e faça as mudanças lá. Prefira
+   **commits pequenos**, com mensagens que expliquem o que mudou.
+2. Preencha a seção **"Minhas respostas"** abaixo.
+3. Envie o link do repositório (público, ou privado com acesso para nós).
+
+Depois da entrega, marcamos uma **conversa de 30 minutos** em que você mostra o
+que fez e explica suas decisões.
+
+**Sobre IA:** pode usar o que quiser para pesquisar e escrever código. Na
+conversa vamos perguntar sobre cada mudança, então entregue só o que você
+entende e consegue explicar.
+
+**O que avaliamos:** se você achou a causa de cada bug (e não só escondeu o
+sintoma), se seguiu o padrão do projeto, se o código ficou simples e se você
+explica bem o que fez. Fazer menos e bem feito vale mais do que fazer muito.
+
+---
+
+## Minhas respostas
+
+### Bug 1 — evento com mais reservas do que vagas
+
+- **Causa:**
+- **Correção:**
+- **Como verifiquei:**
+
+### Bug 2 — data errada na tela
+
+- **Causa:**
+- **Correção:**
+- **Como verifiquei:**
+
+### Filtro por cidade
+
+- **O que fiz:**
+- **Decisões que tomei e por quê:**
+
+### Se eu tivesse mais tempo
+
+-
