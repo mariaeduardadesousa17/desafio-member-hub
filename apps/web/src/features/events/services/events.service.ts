@@ -10,8 +10,13 @@ import type {
 export async function listEvents(filters: EventFilters = {}): Promise<EventItem[]> {
   const params: Record<string, string> = {};
   if (filters.search) params.search = filters.search;
+  if (filters.city) params.city = filters.city;
 
   return api.get<EventItem[]>(EVENTS.LIST, { params });
+}
+
+export async function listCities(): Promise<string[]> {
+  return api.get<string[]>(EVENTS.CITIES);
 }
 
 export async function getEvent(id: string): Promise<EventItem> {

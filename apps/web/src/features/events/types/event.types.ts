@@ -26,4 +26,5 @@ export interface CreateReservationData {
 
 export interface EventFilters {
   search?: string;
+  city?: string;
 }

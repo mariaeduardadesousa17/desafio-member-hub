@@ -17,20 +17,20 @@ export function useEvents(filters: EventFilters): UseEventsReturn {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const { search } = filters;
+  const { search, city } = filters;
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await listEvents({ search });
+      const data = await listEvents({ search, city });
       setEvents(data);
     } catch (err) {
       setError(getErrorMessage(err, "Erro ao carregar eventos"));
     } finally {
       setIsLoading(false);
     }
-  }, [search]);
+  }, [search, city]);
 
   useEffect(() => {
     refresh();

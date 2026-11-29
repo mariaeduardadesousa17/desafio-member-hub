@@ -181,8 +181,50 @@ explica bem o que fez. Fazer menos e bem feito vale mais do que fazer muito.
 ### Filtro por cidade
 
 - **O que fiz:**
+  - **API:** `GET /events` aceita `?city=` (validado com Zod no controller), que
+    passa pelo `ListEventsUseCase` até o `findMany` do repositório. Funciona junto
+    com `?search=`. Criei também `GET /events/cities`
+    (`ListCitiesUseCase` + `ListCitiesController` + `EventsRepository.findCities()`),
+    que devolve as cidades que têm eventos, sem repetir e em ordem alfabética.
+  - **Front:** um `<select>` ao lado da busca, com "Todas as cidades" e as cidades
+    vindas da API (hook `useCities`). A cidade escolhida vai para o `useEvents`,
+    que manda `city` para a API. Se a lista ficar vazia, a mensagem diz qual
+    filtro não teve resultado (ex.: "Nenhum evento em Manaus com "jantar" no nome.").
+  - **Diferenciais:** a cidade fica na URL (`/eventos?cidade=Manaus`), então
+    recarregar ou compartilhar o link mantém o filtro. Também escrevi testes novos
+    para o filtro por cidade, a combinação com a busca, o resultado vazio e a lista
+    de cidades.
 - **Decisões que tomei e por quê:**
+  - **Uma rota para as cidades, em vez de tirar do resultado da lista:** se o
+    seletor fosse montado a partir dos eventos listados, as cidades sumiriam assim
+    que a busca por nome filtrasse a lista. Com uma rota própria, o seletor
+    sempre mostra todas as cidades que têm eventos, e o app de celular também
+    pode usá-la.
+  - **Ordem dos controllers no `EventsModule`:** o `ListCitiesController` está
+    registrado antes do `GetEventController`. Se a ordem fosse a contrária,
+    `GET /events/cities` cairia em `GET /events/:id` com `id = "cities"` e
+    retornaria "Evento não encontrado". Testei as duas ordens para confirmar.
+  - **Filtro de cidade sem diferenciar maiúsculas e ignorando espaços nas
+    pontas**, igual à busca por nome que já existia, mas com comparação exata
+    (não é "contém"): "São" não deve trazer "São Paulo" e "São Luís" juntos.
+  - **Só a cidade vai para a URL, não a busca:** foi o que o enunciado pediu. A
+    busca muda a cada tecla, e trocar a URL a cada tecla poluiria o histórico.
+  - Usei `router.replace` (e não `push`) para trocar de cidade não encher o
+    botão "voltar" do navegador. Envolvi a página em `<Suspense>` porque o Next
+    exige isso para componentes que usam `useSearchParams`.
 
 ### Se eu tivesse mais tempo
 
--
+- **Reservas simultâneas:** a correção do Bug 1 resolve o caso do app, mas ainda
+  existe uma condição de corrida. O caso de uso conta as reservas e só depois
+  cria a nova; se duas requisições chegarem ao mesmo tempo para a última vaga,
+  as duas podem contar 49 antes de qualquer uma salvar. Com um banco real
+  (Prisma + PostgreSQL), eu resolveria isso numa transação com lock da linha do
+  evento, ou com um contador de vagas atualizado de forma atômica.
+- **Datas sem hora:** a correção do Bug 2 está no front. O ideal seria a API
+  tratar `eventDate` como data pura (`"2026-12-05"`), o que tiraria a ambiguidade
+  de fuso para qualquer cliente. Mas isso muda o contrato, então precisaria
+  combinar com quem mantém o app.
+- **Testes no front:** o projeto web não tem testes configurados. Eu adicionaria
+  testes para `formatEventDate` (rodando com fuso UTC-3) e para o seletor de cidade.
+- **Debounce na busca:** hoje cada tecla na busca dispara uma requisição.
