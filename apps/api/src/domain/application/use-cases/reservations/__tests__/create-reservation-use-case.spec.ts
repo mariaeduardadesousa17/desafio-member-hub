@@ -3,6 +3,7 @@ import { CreateReservationUseCase } from '../create-reservation-use-case'
 import { InMemoryEventsRepository } from '@/infra/database/in-memory/in-memory-events-repository'
 import { InMemoryReservationsRepository } from '@/infra/database/in-memory/in-memory-reservations-repository'
 import { Event } from '@/domain/enterprise/entities/event'
+import { Reservation } from '@/domain/enterprise/entities/reservation'
 import { UniqueEntityID } from '@/core/entities/unique-entity-id'
 
 let eventsRepository: InMemoryEventsRepository
@@ -73,5 +74,30 @@ describe('CreateReservationUseCase', () => {
     expect(result.isLeft()).toBe(true)
     if (result.isLeft()) expect(result.value.props.statusCode).toBe(409)
     expect(reservationsRepository.items).toHaveLength(1)
+  })
+
+  it('409 quando o evento já está lotado', async () => {
+    for (let index = 0; index < 10; index++) {
+      reservationsRepository.items.push(
+        Reservation.create({
+          eventId: 'event-1',
+          memberName: `Membro ${index}`,
+          memberEmail: `membro${index}@exemplo.com`,
+        }),
+      )
+    }
+
+    const result = await sut.execute({
+      eventId: 'event-1',
+      memberName: 'Ana',
+      memberEmail: 'ana@exemplo.com',
+    })
+
+    expect(result.isLeft()).toBe(true)
+    if (result.isLeft()) {
+      expect(result.value.props.statusCode).toBe(409)
+      expect(result.value.props.errors[0].message).toBe('Evento esgotado')
+    }
+    expect(reservationsRepository.items).toHaveLength(10)
   })
 })

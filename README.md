@@ -148,9 +148,17 @@ explica bem o que fez. Fazer menos e bem feito vale mais do que fazer muito.
 
 ### Bug 1 — evento com mais reservas do que vagas
 
-- **Causa:**
-- **Correção:**
-- **Como verifiquei:**
+- **Causa:** no `CreateReservationUseCase` a checagem de lotação era
+  `reservedCount > event.capacity`. Com 50 reservas e 50 vagas, `50 > 50` é
+  falso, então a 51ª reserva passava. O site não deixava isso acontecer porque o
+  front desabilita o botão quando `availableSeats <= 0`, mas o app de celular
+  chama a API direto, e aí só a regra do back vale (e ela estava errada).
+- **Correção:** troquei para `reservedCount >= event.capacity`. A regra fica no
+  caso de uso, que é a fonte da verdade para qualquer cliente (site, app, curl).
+- **Como verifiquei:** escrevi primeiro o teste "409 quando o evento já está
+  lotado" (evento com 10 vagas e 10 reservas) e vi ele falhar; depois da correção
+  todos os testes passam. Também testei na API rodando: a Imersão de Vendas
+  começa com 49/50, a 50ª reserva retorna 201 e a 51ª retorna 409 "Evento esgotado".
 
 ### Bug 2 — data errada na tela
 
