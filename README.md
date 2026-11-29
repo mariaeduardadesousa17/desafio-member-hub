@@ -204,9 +204,11 @@ explica bem o que fez. Fazer menos e bem feito vale mais do que fazer muito.
     registrado antes do `GetEventController`. Se a ordem fosse a contrária,
     `GET /events/cities` cairia em `GET /events/:id` com `id = "cities"` e
     retornaria "Evento não encontrado". Testei as duas ordens para confirmar.
-  - **Filtro de cidade sem diferenciar maiúsculas e ignorando espaços nas
-    pontas**, igual à busca por nome que já existia, mas com comparação exata
-    (não é "contém"): "São" não deve trazer "São Paulo" e "São Luís" juntos.
+  - **O filtro de cidade funciona igual à busca por nome que já existia:** não
+    diferencia maiúsculas, ignora espaços nas pontas e aceita parte do nome
+    ("são" traz "São Paulo" e "São Luís"). Assim o app de celular, ou qualquer
+    outro cliente da API, não precisa mandar o nome exato da cidade. No site o
+    seletor já manda o nome completo, então para ele não muda nada.
   - **Só a cidade vai para a URL, não a busca:** foi o que o enunciado pediu. A
     busca muda a cada tecla, e trocar a URL a cada tecla poluiria o histórico.
   - Usei `router.replace` (e não `push`) para trocar de cidade não encher o

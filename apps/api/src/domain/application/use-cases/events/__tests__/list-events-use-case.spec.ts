@@ -86,6 +86,23 @@ describe('ListEventsUseCase', () => {
     if (result.isRight()) expect(result.value.events).toHaveLength(2)
   })
 
+  it('filtra pela cidade com parte do nome', async () => {
+    eventsRepository.items.push(
+      makeEvent('event-3', 'Noite de Networking', '2026-12-20', 'São Paulo'),
+      makeEvent('event-4', 'Café com Negócios', '2026-12-22', 'São Luís'),
+    )
+
+    const result = await sut.execute({ city: 'são' })
+
+    expect(result.isRight()).toBe(true)
+    if (result.isRight()) {
+      expect(result.value.events.map(({ event }) => event.id.toString())).toEqual([
+        'event-3',
+        'event-4',
+      ])
+    }
+  })
+
   it('combina o filtro de cidade com a busca pelo nome', async () => {
     eventsRepository.items.push(
       makeEvent('event-3', 'Noite de Networking', '2026-12-20', 'São Paulo'),

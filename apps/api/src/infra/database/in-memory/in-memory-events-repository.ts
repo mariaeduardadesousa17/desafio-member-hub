@@ -19,7 +19,7 @@ export class InMemoryEventsRepository implements EventsRepository {
 
     return this.items
       .filter((event) => !term || event.title.toLowerCase().includes(term))
-      .filter((event) => !cityName || event.city.toLowerCase() === cityName)
+      .filter((event) => !cityName || event.city.toLowerCase().includes(cityName))
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime())
   }
 
