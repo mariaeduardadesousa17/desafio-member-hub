@@ -10,12 +10,17 @@ let eventsRepository: InMemoryEventsRepository
 let reservationsRepository: InMemoryReservationsRepository
 let sut: ListEventsUseCase
 
-function makeEvent(id: string, title: string, eventDate: string) {
+function makeEvent(
+  id: string,
+  title: string,
+  eventDate: string,
+  city = 'Vila Velha',
+) {
   return Event.create(
     {
       title,
       description: 'Descrição',
-      city: 'Vila Velha',
+      city,
       location: 'Sede',
       eventDate: new Date(eventDate),
       startTime: '19:00',
@@ -57,6 +62,50 @@ describe('ListEventsUseCase', () => {
       expect(result.value.events).toHaveLength(1)
       expect(result.value.events[0].event.title).toBe('Noite de Networking')
     }
+  })
+
+  it('filtra pela cidade', async () => {
+    eventsRepository.items.push(
+      makeEvent('event-3', 'Noite de Networking', '2026-12-20', 'São Paulo'),
+    )
+
+    const result = await sut.execute({ city: 'São Paulo' })
+
+    expect(result.isRight()).toBe(true)
+    if (result.isRight()) {
+      expect(result.value.events.map(({ event }) => event.id.toString())).toEqual([
+        'event-3',
+      ])
+    }
+  })
+
+  it('filtra pela cidade sem diferenciar maiúsculas', async () => {
+    const result = await sut.execute({ city: 'vila velha' })
+
+    expect(result.isRight()).toBe(true)
+    if (result.isRight()) expect(result.value.events).toHaveLength(2)
+  })
+
+  it('combina o filtro de cidade com a busca pelo nome', async () => {
+    eventsRepository.items.push(
+      makeEvent('event-3', 'Noite de Networking', '2026-12-20', 'São Paulo'),
+    )
+
+    const result = await sut.execute({ search: 'networking', city: 'São Paulo' })
+
+    expect(result.isRight()).toBe(true)
+    if (result.isRight()) {
+      expect(result.value.events.map(({ event }) => event.id.toString())).toEqual([
+        'event-3',
+      ])
+    }
+  })
+
+  it('devolve lista vazia quando nenhum evento é da cidade', async () => {
+    const result = await sut.execute({ city: 'Manaus' })
+
+    expect(result.isRight()).toBe(true)
+    if (result.isRight()) expect(result.value.events).toEqual([])
   })
 
   it('devolve quantas reservas cada evento tem', async () => {

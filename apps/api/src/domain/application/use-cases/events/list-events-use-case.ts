@@ -7,6 +7,7 @@ import { ReservationsRepository } from '@/domain/application/repositories/reserv
 
 interface ListEventsRequest {
   search?: string
+  city?: string
 }
 
 type ListEventsResponse = Either<
@@ -24,6 +25,7 @@ export class ListEventsUseCase {
   async execute(request: ListEventsRequest): Promise<ListEventsResponse> {
     const events = await this.eventsRepository.findMany({
       search: request.search,
+      city: request.city,
     })
 
     const withCounts = await Promise.all(

@@ -7,6 +7,7 @@ import { EventPresenter } from '@/infra/http/presenters/event-presenter'
 
 const listEventsQuerySchema = z.object({
   search: z.string().trim().optional(),
+  city: z.string().trim().optional(),
 })
 
 type ListEventsQuery = z.infer<typeof listEventsQuerySchema>
@@ -20,7 +21,10 @@ export class ListEventsController {
   async handle(
     @Query(new ZodValidationPipe(listEventsQuerySchema)) query: ListEventsQuery,
   ) {
-    const result = await this.listEvents.execute({ search: query.search })
+    const result = await this.listEvents.execute({
+      search: query.search,
+      city: query.city,
+    })
 
     if (result.isLeft()) {
       throw new CustomHttpException(result.value)

@@ -13,11 +13,19 @@ export class InMemoryEventsRepository implements EventsRepository {
     return this.items.find((event) => event.id.toString() === id) ?? null
   }
 
-  async findMany({ search }: FindManyEventsParams): Promise<Event[]> {
+  async findMany({ search, city }: FindManyEventsParams): Promise<Event[]> {
     const term = search?.trim().toLowerCase()
+    const cityName = city?.trim().toLowerCase()
 
     return this.items
       .filter((event) => !term || event.title.toLowerCase().includes(term))
+      .filter((event) => !cityName || event.city.toLowerCase() === cityName)
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime())
+  }
+
+  async findCities(): Promise<string[]> {
+    const cities = new Set(this.items.map((event) => event.city))
+
+    return [...cities].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   }
 }
