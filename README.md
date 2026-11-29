@@ -162,9 +162,21 @@ explica bem o que fez. Fazer menos e bem feito vale mais do que fazer muito.
 
 ### Bug 2 — data errada na tela
 
-- **Causa:**
-- **Correção:**
-- **Como verifiquei:**
+- **Causa:** `eventDate` é um dia do calendário, sem hora. No seed ele vira
+  `new Date('2026-12-05')`, e o JavaScript interpreta uma data sem hora como
+  **meia-noite em UTC**, então a API devolve `2026-12-05T00:00:00.000Z`. No
+  front, `formatEventDate` formatava essa data no fuso do navegador. No Brasil
+  (UTC-3), meia-noite UTC do dia 5 é 21h do dia 4, ou seja, sexta, 4 de
+  dezembro. O horário aparecia certo porque `startTime` é um texto separado
+  ("19:00") e não passa por conversão de fuso.
+- **Correção:** em `apps/web/src/lib/format.ts`, passei `timeZone: "UTC"` para o
+  `Intl.DateTimeFormat`. A data é gravada em UTC, então precisa ser lida em UTC.
+  Assim o dia mostrado é o mesmo para qualquer pessoa, em qualquer fuso. Não
+  mexi na API: o formato que ela devolve é válido, o erro estava na leitura.
+- **Como verifiquei:** reproduzi com Node formatando a mesma data em vários
+  fusos (São Paulo e Manaus mostravam sexta, 4; Tóquio e UTC mostravam sábado, 5).
+  Depois rodei a `formatEventDate` corrigida nesta máquina (fuso de São Paulo),
+  que passou a mostrar "sáb., 05 de dezembro".
 
 ### Filtro por cidade
 
